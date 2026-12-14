@@ -1,0 +1,40 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+              
+  mcp-server:
+    build: ./mcp_server
+    container_name: mcp-server
+    command: python3 -m mcp_server.py
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/workspace
+
+  agent-app:
+    build: ./agent_app
+    container_name: agent-app
+    command: sleep infinity
+    volumes:
+      - .:/workspace
+    depends_on:
+      - ollama
+      - mcp-server
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - MCP_SERVER_BASE_URL=http://mcp-server:8001/mcp
+
+volumes:
+  ollama_data:
